@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Exercise 1 - Recursive Fractal Tree</title>
+  <style>
+    body{
+      margin:0;
+      font-family: Arial, sans-serif;
+      background:#f2f2f2;
+      display:flex;
+      justify-content:center;
+      padding:24px;
+    }
+    .wrap{
+      width: 820px;
+      background:#fff;
+      border:1px solid #ddd;
+      padding:18px;
+      border-radius:10px;
+    }
+    h2{ margin:0 0 12px; }
+    .row{
+      display:flex;
+      gap:16px;
+      align-items:flex-start;
+      flex-wrap:wrap;
+    }
+    canvas{
+      border:3px solid #111;
+      background:#0b0b0b;
+      border-radius:8px;
+    }
+    .panel{
+      min-width:240px;
+      flex:1;
+    }
+    label{
+      display:block;
+      margin:10px 0 4px;
+      font-size:14px;
+    }
+    input[type="range"]{ width:100%; }
+    button{
+      margin-top:12px;
+      padding:8px 12px;
+      cursor:pointer;
+    }
+    .note{ color:#666; font-size:13px; margin-top:10px;}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h2>Exercise 1: Recursive Fractal Tree</h2>
+
+    <div class="row">
+      <canvas id="cv" width="520" height="520"></canvas>
+
+      <div class="panel">
+        <label>Depth: <span id="depthVal">10</span></label>
+        <input id="depth" type="range" min="1" max="14" value="10">
+
+        <label>Angle (deg): <span id="angleVal">25</span></label>
+        <input id="angle" type="range" min="5" max="50" value="25">
+
+        <label>Length: <span id="lenVal">110</span></label>
+        <input id="len" type="range" min="60" max="160" value="110">
+
+        <label>Thickness: <span id="thickVal">10</span></label>
+        <input id="thick" type="range" min="2" max="16" value="10">
+
+        <button id="btnDraw">Draw</button>
+        <button id="btnRandom">Random</button>
+
+        <div class="note">
+          Tree grows from bottom center. Uses recursion.
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const canvas = document.getElementById("cv");
+  const ctx = canvas.getContext("2d");
+
+  const depthEl = document.getElementById("depth");
+  const angleEl = document.getElementById("angle");
+  const lenEl = document.getElementById("len");
+  const thickEl = document.getElementById("thick");
+
+  const depthVal = document.getElementById("depthVal");
+  const angleVal = document.getElementById("angleVal");
+  const lenVal = document.getElementById("lenVal");
+  const thickVal = document.getElementById("thickVal");
+
+  function degToRad(deg){ return deg * Math.PI / 180; }
+
+  function clear(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle = "#0b0b0b";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+  }
+
+  function drawBranch(x, y, length, angle, depth, thickness, splitAngleRad){
+    if(depth <= 0) return;
+
+    const x2 = x + Math.cos(angle) * length;
+    const y2 = y + Math.sin(angle) * length;
+
+    ctx.lineWidth = thickness;
+    ctx.strokeStyle = "white";
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+
+    // smaller each level
+    const newLen = length * 0.72;
+    const newThick = Math.max(1, thickness * 0.72);
+
+    // left + right recursion
+    drawBranch(x2, y2, newLen, angle - splitAngleRad, depth - 1, newThick, splitAngleRad);
+    drawBranch(x2, y2, newLen, angle + splitAngleRad, depth - 1, newThick, splitAngleRad);
+  }
+
+  function render(){
+    const depth = +depthEl.value;
+    const angleDeg = +angleEl.value;
+    const baseLen = +lenEl.value;
+    const baseThick = +thickEl.value;
+
+    depthVal.textContent = depth;
+    angleVal.textContent = angleDeg;
+    lenVal.textContent = baseLen;
+    thickVal.textContent = baseThick;
+
+    clear();
+
+    // start bottom center, grow upward
+    const startX = canvas.width / 2;
+    const startY = canvas.height - 20;
+
+    const splitAngleRad = degToRad(angleDeg);
+    const startAngle = degToRad(-90);
+
+    drawBranch(startX, startY, baseLen, startAngle, depth, baseThick, splitAngleRad);
+  }
+
+  document.getElementById("btnDraw").onclick = render;
+
+  document.getElementById("btnRandom").onclick = () => {
+    depthEl.value = Math.floor(6 + Math.random()*8);
+    angleEl.value = Math.floor(15 + Math.random()*25);
+    lenEl.value = Math.floor(80 + Math.random()*70);
+    thickEl.value = Math.floor(6 + Math.random()*8);
+    render();
+  };
+
+  [depthEl, angleEl, lenEl, thickEl].forEach(el => el.addEventListener("input", render));
+
+  render();
+</script>
+</body>
+</html>

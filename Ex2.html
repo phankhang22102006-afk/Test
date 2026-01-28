@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Exercise 2 - Edge Detection Filter</title>
+  <style>
+    body{
+      margin:0;
+      font-family: Arial, sans-serif;
+      background:#f2f2f2;
+      display:flex;
+      justify-content:center;
+      padding:24px;
+    }
+    .wrap{
+      width: 920px;
+      background:#fff;
+      border:1px solid #ddd;
+      padding:18px;
+      border-radius:10px;
+    }
+    h2{ margin:0 0 12px; }
+    .row{
+      display:flex;
+      gap:16px;
+      flex-wrap:wrap;
+      align-items:flex-start;
+    }
+    canvas{
+      border:3px solid #111;
+      background:#000;
+      border-radius:8px;
+    }
+    .panel{
+      min-width:260px;
+      flex:1;
+    }
+    button{
+      padding:8px 12px;
+      cursor:pointer;
+      margin: 6px 6px 0 0;
+    }
+    input[type="file"]{
+      display:block;
+      margin: 10px 0;
+    }
+    .note{ color:#666; font-size:13px; margin-top:10px;}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h2>Exercise 2: Image Edge Detection Filter (Sobel)</h2>
+
+    <div class="row">
+      <canvas id="src" width="420" height="320"></canvas>
+      <canvas id="dst" width="420" height="320"></canvas>
+
+      <div class="panel">
+        <input type="file" id="fileInput" accept="image/*">
+
+        <button id="btnDemo">Load Demo Image</button>
+        <button id="btnEdge">Apply Edge Detection</button>
+        <button id="btnClear">Clear</button>
+
+        <div class="note">
+          Left: original image<br>
+          Right: black/white edge result (Sobel)
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const srcCanvas = document.getElementById("src");
+  const dstCanvas = document.getElementById("dst");
+  const sctx = srcCanvas.getContext("2d");
+  const dctx = dstCanvas.getContext("2d");
+
+  function clearAll(){
+    sctx.clearRect(0,0,srcCanvas.width,srcCanvas.height);
+    dctx.clearRect(0,0,dstCanvas.width,dstCanvas.height);
+    sctx.fillStyle = "#000";
+    dctx.fillStyle = "#000";
+    sctx.fillRect(0,0,srcCanvas.width,srcCanvas.height);
+    dctx.fillRect(0,0,dstCanvas.width,dstCanvas.height);
+  }
+
+  function drawDemo(){
+    clearAll();
+  
+    sctx.fillStyle = "#222";
+    sctx.fillRect(0,0,srcCanvas.width,srcCanvas.height);
+
+    sctx.fillStyle = "#f5f5f5";
+    sctx.fillRect(60, 60, 140, 100);
+
+    sctx.fillStyle = "#00aaff";
+    sctx.beginPath();
+    sctx.arc(300, 150, 55, 0, Math.PI * 2);
+    sctx.fill();
+
+    sctx.strokeStyle = "#ffcc00";
+    sctx.lineWidth = 8;
+    sctx.strokeRect(210, 210, 160, 80);
+
+    sctx.fillStyle = "#fff";
+    sctx.font = "28px Arial";
+    sctx.fillText("CITY", 70, 210);
+  }
+
+  function loadImageToCanvas(img){
+    clearAll();
+
+    const cw = srcCanvas.width, ch = srcCanvas.height;
+    const ratio = Math.min(cw / img.width, ch / img.height);
+    const w = img.width * ratio;
+    const h = img.height * ratio;
+    const x = (cw - w) / 2;
+    const y = (ch - h) / 2;
+    sctx.drawImage(img, x, y, w, h);
+  }
+
+  function toGrayscale(imageData){
+    const d = imageData.data;
+    const gray = new Float32Array(imageData.width * imageData.height);
+
+    for(let i=0, p=0; i<d.length; i+=4, p++){
+      const r = d[i], g = d[i+1], b = d[i+2];
+      // luminance
+      gray[p] = 0.299*r + 0.587*g + 0.114*b;
+    }
+    return gray;
+  }
+
+  function sobelEdges(){
+    const w = srcCanvas.width;
+    const h = srcCanvas.height;
+
+    const src = sctx.getImageData(0,0,w,h);
+    const gray = toGrayscale(src);
+
+    const out = dctx.createImageData(w,h);
+    const o = out.data;
+
+    const gxK = [-1,0,1,-2,0,2,-1,0,1];
+    const gyK = [-1,-2,-1,0,0,0,1,2,1];
+
+    function idx(x,y){ return y*w + x; }
+
+    for(let y=1; y<h-1; y++){
+      for(let x=1; x<w-1; x++){
+        let gx = 0, gy = 0;
+        let k = 0;
+
+        for(let j=-1; j<=1; j++){
+          for(let i=-1; i<=1; i++){
+            const val = gray[idx(x+i, y+j)];
+            gx += val * gxK[k];
+            gy += val * gyK[k];
+            k++;
+          }
+        }
+
+        const mag = Math.sqrt(gx*gx + gy*gy);
+
+    
+        const edge = mag > 120 ? 255 : 0;
+
+        const p = (idx(x,y))*4;
+        o[p] = edge;
+        o[p+1] = edge;
+        o[p+2] = edge;
+        o[p+3] = 255;
+      }
+    }
+
+    dctx.putImageData(out,0,0);
+  }
+
+  document.getElementById("btnDemo").onclick = drawDemo;
+  document.getElementById("btnEdge").onclick = sobelEdges;
+  document.getElementById("btnClear").onclick = clearAll;
+
+  document.getElementById("fileInput").addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if(!file) return;
+
+    const img = new Image();
+    img.onload = () => loadImageToCanvas(img);
+    img.src = URL.createObjectURL(file);
+  });
+
+  clearAll();
+  drawDemo();
+</script>
+</body>
+</html>

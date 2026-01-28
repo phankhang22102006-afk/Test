@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Exercise 4 - 3D Wireframe Projection</title>
+  <style>
+    body{
+      margin:0;
+      font-family: Arial, sans-serif;
+      background:#f2f2f2;
+      display:flex;
+      justify-content:center;
+      padding:24px;
+    }
+    .wrap{
+      width: 820px;
+      background:#fff;
+      border:1px solid #ddd;
+      padding:18px;
+      border-radius:10px;
+    }
+    h2{ margin:0 0 12px; }
+    canvas{
+      border:3px solid #111;
+      background:#0b0b0b;
+      border-radius:8px;
+      display:block;
+      margin:auto;
+    }
+    .controls{
+      display:flex;
+      justify-content:center;
+      gap:10px;
+      margin-top:14px;
+      flex-wrap:wrap;
+    }
+    button{
+      padding:8px 12px;
+      cursor:pointer;
+    }
+    .note{
+      text-align:center;
+      color:#666;
+      font-size:13px;
+      margin-top:10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h2>Exercise 4: 3D Wireframe Projection (Rotating Cube)</h2>
+
+    <canvas id="cv" width="520" height="520"></canvas>
+
+    <div class="controls">
+      <button id="btnStart">Start</button>
+      <button id="btnStop">Stop</button>
+      <button id="btnReset">Reset</button>
+    </div>
+
+    <div class="note">
+      3D vertices → projection matrix → 2D canvas coordinates
+    </div>
+  </div>
+
+    <script>
+      const canvas = document.getElementById("cv");
+      const ctx = canvas.getContext("2d");
+
+
+      const size = 120;
+      const hs = size / 2;
+
+      const vertices = [
+        {x:-hs, y:-hs, z:-hs},
+        {x: hs, y:-hs, z:-hs},
+        {x: hs, y: hs, z:-hs},
+        {x:-hs, y: hs, z:-hs},
+        {x:-hs, y:-hs, z: hs},
+        {x: hs, y:-hs, z: hs},
+        {x: hs, y: hs, z: hs},
+        {x:-hs, y: hs, z: hs},
+      ];
+
+
+      const edges = [
+        [0,1],[1,2],[2,3],[3,0],
+        [4,5],[5,6],[6,7],[7,4],
+        [0,4],[1,5],[2,6],[3,7]
+      ];
+
+      let angleX = 0;
+      let angleY = 0;
+      let running = true;
+      let rafId = null;
+
+      function clear(){
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        ctx.fillStyle = "#0b0b0b";
+        ctx.fillRect(0,0,canvas.width,canvas.height);
+      }
+
+      function rotateX(p, a){
+        const cos = Math.cos(a), sin = Math.sin(a);
+        return {
+          x: p.x,
+          y: p.y * cos - p.z * sin,
+          z: p.y * sin + p.z * cos
+        };
+      }
+
+      function rotateY(p, a){
+        const cos = Math.cos(a), sin = Math.sin(a);
+        return {
+          x: p.x * cos + p.z * sin,
+          y: p.y,
+          z: -p.x * sin + p.z * cos
+        };
+      }
+
+      function project(p){
+        const distance = 380; // camera distance
+        const scale = distance / (distance + p.z);
+
+        return {
+          x: p.x * scale + canvas.width / 2,
+          y: p.y * scale + canvas.height / 2
+        };
+      }
+
+      function draw(){
+        clear();
+
+
+        const rotated = vertices.map(v => {
+          let p = rotateX(v, angleX);
+          p = rotateY(p, angleY);
+          return p;
+        });
+
+        const points2D = rotated.map(project);
+
+        ctx.strokeStyle = "white";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for(const [a,b] of edges){
+          ctx.moveTo(points2D[a].x, points2D[a].y);
+          ctx.lineTo(points2D[b].x, points2D[b].y);
+        }
+        ctx.stroke();
+
+
+        if(running){
+          angleX += 0.012;
+          angleY += 0.016;
+        }
+
+        rafId = requestAnimationFrame(draw);
+      }
+
+      document.getElementById("btnStart").onclick = () => running = true;
+      document.getElementById("btnStop").onclick = () => running = false;
+      document.getElementById("btnReset").onclick = () => {
+        angleX = 0;
+        angleY = 0;
+      };
+
+      draw();
+    </script>
+  </body>
+</html>
